@@ -7,7 +7,7 @@ Arquitectura MVC en TypeScript (POO) + Google Sheets/Apps Script como backend.
 - `src/views`: `ReservaView`, `AdminView` (interfaces `IVistaReserva`, `IVistaAdmin`)
 - `src/controllers`: reciben modelo, repositorio y vista por constructor (inyección de dependencias)
 - `src/services`: `IRepositorio` + `AppsScriptRepositorio` (habla con Google Sheets)
-- `apps-script/Code.gs`: API + recordatorios por correo
+- `apps-script/Code.gs`: API + recordatorios por correo; las respuestas de los botones se procesan desde `confirmacion.html` en Netlify.
 
 ## Compilar y probar
     npm install

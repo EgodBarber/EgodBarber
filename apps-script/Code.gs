@@ -100,6 +100,7 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents);
     if (b.action === 'crearReserva') return json(crearReserva(b.reserva));
+    if (b.action === 'respuestaCorreo') return json(actualizarRespuestaCorreo(b.accion, b.id));
     if (!esAdmin(b.token)) return json({ ok: false, error: 'Clave incorrecta.' });
     if (b.action === 'guardarConfig') { escribirConfig('horario', b.horario); escribirConfig('bloqueos', b.bloqueos); return json({ ok: true }); }
     if (b.action === 'cambiarEstado') return json(cambiarEstado(b.id, b.estado));
@@ -160,12 +161,8 @@ function eliminarCanceladasYNoAsistio() {
 }
 
 /* ---------- Correos ---------- */
-function urlWeb() {
-  return ScriptApp.getService().getUrl().replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
-}
-
 function plantilla(titulo, mensaje, r, conBotones) {
-  const base = `${urlWeb()}?id=${r.id}&action=`;
+  const base = `https://egodbarber.netlify.app/confirmacion.html?id=${encodeURIComponent(r.id)}&action=`;
   const botones = conBotones ? `<p>
     <a href="${base}confirmar" style="background:#7c3aed;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Confirmo mi asistencia</a>
     &nbsp;<a href="${base}cancelar" style="background:#eee;color:#111;padding:12px 20px;border-radius:8px;text-decoration:none">Cancelar mi cita</a></p>` : '';
@@ -204,12 +201,21 @@ function enviarRecordatorios() {
 }
 
 function respuestaCorreo(accion, id) {
+  const resultado = actualizarRespuestaCorreo(accion, id);
+  const mensaje = resultado.message || resultado.error;
+  return HtmlService.createHtmlOutput(`<div style="font-family:Arial;text-align:center;padding:40px"><h2>${mensaje}</h2><p>${NOMBRE_NEGOCIO}</p></div>`);
+}
+
+function actualizarRespuestaCorreo(accion, id) {
+  if ((accion !== 'confirmar' && accion !== 'cancelar') || !id)
+    return { ok: false, error: 'Enlace de respuesta no válido.' };
+
   const h = hoja('Reservas'); const d = h.getDataRange().getValues();
   for (let i = 1; i < d.length; i++) if (d[i][0] === id) {
     if (accion === 'confirmar') h.getRange(i + 1, COLS.indexOf('confirmada') + 1).setValue('si');
     else h.getRange(i + 1, COLS.indexOf('estado') + 1).setValue('cancelada');
     const msg = accion === 'confirmar' ? '¡Gracias por confirmar! Te esperamos.' : 'Tu cita fue cancelada. Cuando quieras, reserva de nuevo.';
-    return HtmlService.createHtmlOutput(`<div style="font-family:Arial;text-align:center;padding:40px"><h2>${msg}</h2><p>${NOMBRE_NEGOCIO}</p></div>`);
+    return { ok: true, message: msg };
   }
-  return HtmlService.createHtmlOutput('<p>No encontramos esa cita.</p>');
+  return { ok: false, error: 'No encontramos esa cita.' };
 }
