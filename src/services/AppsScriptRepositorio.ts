@@ -60,6 +60,9 @@ export class AppsScriptRepositorio implements IRepositorio {
 
   async crearReserva(c: ICliente): Promise<string> {
     const d = await this.post({ action: "crearReserva", reserva: c.toJSON() });
+    if (d.correoEnviado === false) {
+      throw new Error("La reserva quedó registrada, pero no pudimos enviar el correo de confirmación. Revisa la ejecución de Apps Script.");
+    }
     return d.id as string;
   }
 
