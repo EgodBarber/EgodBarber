@@ -122,13 +122,8 @@ function crearReserva(r) {
     return { ok: false, error: 'Alguien acaba de tomar esa hora. Elige otra, ¡hay más espacios!' };
   const id = Utilities.getUuid();
   hoja('Reservas').appendRow([id, r.nombre, r.correo, r.servicio, PRECIOS_SERVICIO[r.servicio], r.dia, r.mes, r.anio, r.hora, 'programada', 'no', '', '', new Date().toISOString(), 'pagado']);
-  try {
-    correoConfirmacion({ id, nombre: r.nombre, correo: r.correo, servicio: r.servicio, dia: r.dia, mes: r.mes, anio: r.anio, hora: r.hora });
-    return { ok: true, id, correoEnviado: true };
-  } catch (err) {
-    console.error(`No se pudo enviar la confirmación a ${r.correo}: ${String(err)}`);
-    return { ok: true, id, correoEnviado: false };
-  }
+  correoConfirmacion({ id, nombre: r.nombre, correo: r.correo, servicio: r.servicio, dia: r.dia, mes: r.mes, anio: r.anio, hora: r.hora });
+  return { ok: true, id };
 }
 
 function cambiarEstado(id, estado) {
@@ -182,20 +177,6 @@ function plantilla(titulo, mensaje, r, conBotones) {
 function correoConfirmacion(r) {
   MailApp.sendEmail({ to: r.correo, name: NOMBRE_NEGOCIO, subject: `Tu cita en ${NOMBRE_NEGOCIO} quedó agendada ✂️`,
     htmlBody: plantilla('¡Cita agendada!', 'tu cita quedó registrada. Te recordaremos un día antes y una hora antes.', r, true) });
-}
-
-/** Prueba el envío desde la cuenta dueña del Apps Script. */
-function probarCorreo() {
-  const destino = Session.getEffectiveUser().getEmail();
-  if (!destino) throw new Error('No se pudo determinar el correo de la cuenta ejecutora.');
-  MailApp.sendEmail({
-    to: destino,
-    name: NOMBRE_NEGOCIO,
-    subject: `Prueba de correo · ${NOMBRE_NEGOCIO}`,
-    htmlBody: `<p>Prueba enviada desde Apps Script por ${NOMBRE_NEGOCIO}.</p>`
-  });
-  console.log(`Correo de prueba enviado a ${destino}. Cuota restante: ${MailApp.getRemainingDailyQuota()}`);
-  return { ok: true, destino, cuotaRestante: MailApp.getRemainingDailyQuota() };
 }
 
 /** Se ejecuta cada 10 min por el disparador: recordatorio 1 día antes y 1 hora antes. */
