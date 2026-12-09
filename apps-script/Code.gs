@@ -160,7 +160,9 @@ function eliminarCanceladasYNoAsistio() {
 }
 
 /* ---------- Correos ---------- */
-function urlWeb() { return ScriptApp.getService().getUrl(); }
+function urlWeb() {
+  return ScriptApp.getService().getUrl().replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
+}
 
 function plantilla(titulo, mensaje, r, conBotones) {
   const base = `${urlWeb()}?id=${r.id}&action=`;
